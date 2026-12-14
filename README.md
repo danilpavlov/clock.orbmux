@@ -8,7 +8,9 @@ Show local time in the top-right corner of [Orbmux](https://github.com/orbmux/or
 
 ## Install
 
-Use an Orbmux build with Plug API v1 and `orb.ui.status_right`. Git is required for installation and updates. The clock has no plugin dependencies.
+The clock requires Plug API v1 with `orb.ui.status_right`. The [tested Orbmux revision](https://github.com/orbmux/orbmux/tree/4de36cd9581f3288f46f026792a804238cc6ecbe) includes this API. If your client lacks it, build that revision with `cargo build --locked --release` and start `target/release/orbmux`.
+
+Git is required for installation and updates. The clock has no plugin dependencies.
 
 Add this to `~/.config/orbmux/init.lua` (or `$XDG_CONFIG_HOME/orbmux/init.lua`). If you already call `setup`, add the repository name to your existing list.
 
