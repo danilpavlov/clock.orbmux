@@ -1,54 +1,51 @@
 # clock.orbmux
 
-Show local time in the top-right corner of [Orbmux](https://github.com/orbmux/orbmux). The clock follows the client’s time zone, even when you open a remote thread.
-
-```text
-[project]  orbmux*                                 laptop  09:41
-```
+Show local time in the tmux status line while using [Orbmux](https://github.com/orbmux/orbmux) in a pane. The clock runs as a standalone Lua command. It works with an unmodified Orbmux build and requires no changes to your Orbmux config.
 
 ## Install
 
-Use an Orbmux build with Plug API v1, `orb.ui.status_right` render callbacks and Lua’s `os.date`. Earlier builds that accept only a `format` field need an update.
+You need tmux and a Lua interpreter on the machine running the tmux server. Clone the repository and check the clock from a shell.
 
-Git is required for installation and updates. The clock has no plugin dependencies.
-
-Add this to `~/.config/orbmux/init.lua` (or `$XDG_CONFIG_HOME/orbmux/init.lua`). If you already call `setup`, add the repository name to your existing list.
-
-```lua
-require("plug").setup({ "danilpavlov/clock.orbmux" })
+```sh
+git clone https://github.com/danilpavlov/clock.orbmux.git ~/.config/tmux/clock.orbmux
+lua ~/.config/tmux/clock.orbmux/clock.lua
 ```
 
-Run `:Plug install` in the dashboard, review the revision and press `y` to confirm. The clock starts automatically. If you already use a personal `plugin/clock.lua`, move it out of the plugin directory before installing so only one copy registers the clock.
+Add the following to `~/.tmux.conf` for a 24-hour clock at the top right. These settings apply to all tmux sessions using the global defaults. If you have a custom `status-right`, add the `#(...)` expression to your existing format to keep the other items.
 
-## Configure
-
-The default is a 24-hour clock at the top. To show seconds at the bottom, use this declaration instead.
-
-```lua
-require("plug").setup({
-  {
-    "danilpavlov/clock.orbmux",
-    opts = { format = "%H:%M:%S", position = "bottom" },
-  },
-})
+```tmux
+set -g status-position top
+set -g status-interval 1
+set -g status-right '#(lua "$HOME/.config/tmux/clock.orbmux/clock.lua")'
 ```
 
-| Option | Default | Effect |
-| --- | --- | --- |
-| `format` | `"%H:%M"` | Local time format for Lua’s `os.date`. Try `"%I:%M %p"` for a 12-hour clock or `"%a %H:%M"` for the weekday and time. |
-| `position` | `"top"` | Moves the entire Orbmux status line to the top or bottom. |
+Reload with `tmux source-file ~/.tmux.conf`, then run `orbmux dashboard` inside a tmux pane. The clock stays visible when you open a thread. Set `status-position` to `bottom` to move the line.
 
-Run `:Plug reload` after changing the options. The plugin reads the client’s local time twice a second and returns the formatted text to Orbmux. Both the format and the resulting single line of text must fit in 128 bytes.
+### Where it appears
 
-## Where the clock appears
+tmux draws the clock. Standalone Orbmux and the default `prefix a` handoff run outside tmux, so they cannot display this status line. To keep the clock visible, run the dashboard in a tmux window.
 
-The clock appears in standalone Orbmux and when you switch from tmux with `prefix a`. Inside a regular tmux pane, tmux draws its own status line. Orbmux hides the clock when it cannot fit in the right half of the pane.
+## Format
 
-If the clock is missing, check `:Plug health`. Only the first plugin to register `status_right` controls that space. If the client lacks render callbacks or `os.date`, update Orbmux and restart the client.
+The default is `%H:%M`. Add this to `~/.tmux.conf` for seconds, or use `%I:%M %p` for a 12-hour clock.
+
+```tmux
+set-environment -g ORBMUX_CLOCK_FORMAT '%H:%M:%S'
+```
+
+[The renderer](lua/clock.lua) uses Lua’s `os.date` in the tmux server’s time zone. You can also pass a format directly when running the command.
+
+```sh
+lua ~/.config/tmux/clock.orbmux/clock.lua '%a %H:%M'
+```
+
+## Migrating from the experimental Plug version
+
+Stock Orbmux has no Lua status-line callback. If you previously added `danilpavlov/clock.orbmux` to Plug, remove that entry from your Orbmux `init.lua`. If you copied the old personal script, move it out of the Orbmux `plugin/` directory. Run `:Plug reload` and use the tmux configuration above. The optional [Plug adapter](plugin/clock.lua) remains available for clients that already support status callbacks.
 
 ## Test
 
-Run `lua tests/clock.lua` from the plugin root to check the default display, midnight rollover and custom settings without starting Orbmux.
+Run `lua tests/clock.lua` from the plugin root to check midnight rollover, format validation and the optional adapter.
 
 ## License
 
